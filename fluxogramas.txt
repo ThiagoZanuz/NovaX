@@ -94,7 +94,7 @@ transcrever_audio(audio_array, fs)
   return transcription.strip()        ← devolve texto limpo
 gravar_bloco(fs, duracao)
 ┌────────────────────────────────────────────┐
-│  gravar_bloco(fs, duracao)                   │
+│  gravar_bloco(fs, duracao)                 │
 └────────────────────────────────────────────┘
 
   bloco = sd.rec(int(fs * duracao),
