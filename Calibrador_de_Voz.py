@@ -12,14 +12,11 @@ print("Pressione CTRL+C para encerrar.\n")
 
 try:
     while True:
-        # Captura o mesmo bloco de 300ms do seu Jarvis
         bloco = sd.rec(amostras_bloco, samplerate=fs, channels=1, dtype='int16')
         sd.wait()
-        
-        # Calcula o volume exatamente igual ao script principal
+
         volume = np.abs(bloco).mean()
-        
-        # Cria uma barra visual simples para te ajudar a enxergar o pico
+
         barra = "#" * int(min(volume / 10, 50))
         print(f"Volume Atual: {volume:4.0f} | {barra}")
 

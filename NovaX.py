@@ -19,7 +19,6 @@ MODELO_TEXTO = "llama-3.3-70b-versatile"
 
 historico_conversa = []
 
-# === VARIAÇÕES FONÉTICAS DA WAKE WORD ===
 WAKE_WORDS = [
     "nova", "novas", "novaz", "novax", "novaquis", "novakis",
     "nov", "novez", "novex", "nóva", "nóvax", "nôva", "nove",
@@ -27,9 +26,7 @@ WAKE_WORDS = [
 ]
 
 def contem_wake_word(texto: str) -> bool:
-    """Verifica se o texto contém alguma variação da wake word."""
     texto_lower = texto.lower().strip()
-    # Remove pontuação para evitar falsos negativos
     texto_limpo = re.sub(r'[^\w\s]', '', texto_lower)
     palavras = texto_limpo.split()
     for palavra in palavras:
@@ -38,7 +35,6 @@ def contem_wake_word(texto: str) -> bool:
                 return True
     return False
 
-# === FUNÇÃO DE FALA (TTS) ===
 def falar(texto):
     async def _gerar_audio():
         communicate = edge_tts.Communicate(texto, voice="pt-BR-FranciscaNeural")
@@ -101,7 +97,7 @@ def analisar_com_ia(prompt_da_voz):
 
         historico_conversa.append({'role': 'assistant', 'content': resposta})
 
-        print(f"\n=== Nova ===\n{resposta}\n==============\n")
+        print(f"\n[Nova] {resposta}\n")
         falar(resposta)
 
     except Exception as e:
@@ -109,7 +105,6 @@ def analisar_com_ia(prompt_da_voz):
 
         historico_conversa.pop()
 
-# === TRANSCRIÇÃO DE ÁUDIO HELPER ===
 def transcrever_audio(audio_array, fs):
     buffer = io.BytesIO()
     wav.write(buffer, fs, audio_array)
@@ -123,22 +118,18 @@ def transcrever_audio(audio_array, fs):
 
     return transcription.strip()
 
-# === GRAVAÇÃO DE BLOCOS DE ÁUDIO ===
 def gravar_bloco(fs, duracao):
     bloco = sd.rec(int(fs * duracao), samplerate=fs, channels=1, dtype='int16')
     sd.wait()
     return bloco
 
-# === LOOP PRINCIPAL ===
 def escutar_continuo():
     fs = 16000
     LIMIAR_ATIVACAO = 40
 
-    # Parâmetros de wake word: blocos mais curtos para resposta rápida
-    DURACAO_WAKE = 1.3       # segundos por janela de detecção
-    LIMIAR_VOLUME_WAKE = 25  # pode ser um pouco mais sensível aqui
+    DURACAO_WAKE = 1.3
+    LIMIAR_VOLUME_WAKE = 25
 
-    # Parâmetros de comando: igual ao original
     BLOCO_COMANDO = 0.3
     TEMPO_SILENCIO_LIMITE = 2
 
@@ -147,14 +138,13 @@ def escutar_continuo():
 
     while True:
         try:
-            # ── FASE 1: AGUARDAR WAKE WORD ─────────────────────────────
             wake_detectado = False
             while not wake_detectado:
                 bloco_wake = gravar_bloco(fs, DURACAO_WAKE)
                 volume = np.abs(bloco_wake).mean()
 
                 if volume < LIMIAR_VOLUME_WAKE:
-                    continue  # Silêncio total — nem transcreve
+                    continue
 
                 texto_wake = transcrever_audio(bloco_wake, fs)
 
@@ -168,7 +158,6 @@ def escutar_continuo():
                     falar("Diga.")
                     wake_detectado = True
 
-            # ── FASE 2: CAPTURAR COMANDO COMPLETO ──────────────────────
             audio_buffer = []
             falando = False
             tempo_silencio_acumulado = 0.0
@@ -191,7 +180,6 @@ def escutar_continuo():
                         if tempo_silencio_acumulado >= TEMPO_SILENCIO_LIMITE:
                             break
 
-            # ── FASE 3: TRANSCREVER E PROCESSAR COMANDO ────────────────
             if audio_buffer:
                 audio_completo = np.concatenate(audio_buffer, axis=0)
                 texto_prompt = transcrever_audio(audio_completo, fs)
@@ -200,7 +188,6 @@ def escutar_continuo():
                     print("[Nova] Não entendi. Diga Nova novamente.")
                     continue
 
-                # Remove a própria wake word do comando se vier junto
                 for ww in WAKE_WORDS:
                     texto_prompt = re.sub(rf'\b{ww}\b', '', texto_prompt, flags=re.IGNORECASE).strip()
 
