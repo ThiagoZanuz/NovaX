@@ -47,13 +47,11 @@ def falar(texto):
     try:
         audio_bytes = asyncio.run(_gerar_audio())
         if audio_bytes:
-            pygame.mixer.init(frequency=24000, size=-16, channels=1, buffer=512)
             fp = io.BytesIO(audio_bytes)
             pygame.mixer.music.load(fp)
             pygame.mixer.music.play()
             while pygame.mixer.music.get_busy():
                 time.sleep(0.05)
-            pygame.mixer.quit()
     except Exception as e:
         print(f"[ERRO TTS] {e}")
 
@@ -72,8 +70,8 @@ def analisar_com_ia(prompt_da_voz):
 
     historico_conversa.append({'role': 'user', 'content': prompt_da_voz})
 
-    if len(historico_conversa) > 20:
-        historico_conversa = historico_conversa[-20:]
+    if len(historico_conversa) > 8:
+        historico_conversa = historico_conversa[-8:]
 
     try:
         response = cliente_groq.chat.completions.create(
@@ -155,7 +153,7 @@ def escutar_continuo():
 
                 if contem_wake_word(texto_wake):
                     print("[Nova] Wake word detectada! Ouvindo comando...")
-                    falar("Diga.")
+                    pygame.mixer.Sound('aguardando_instrucoes.wav').play()
                     wake_detectado = True
 
             audio_buffer = []
@@ -182,6 +180,12 @@ def escutar_continuo():
 
             if audio_buffer:
                 audio_completo = np.concatenate(audio_buffer, axis=0)
+
+                duracao_audio = len(audio_completo) / fs
+                if duracao_audio < 0.5:
+                    print('[Nova] Áudio muito curto, ignorado.')
+                    continue
+
                 texto_prompt = transcrever_audio(audio_completo, fs)
 
                 if not texto_prompt or len(texto_prompt.split()) < 2:
@@ -205,4 +209,6 @@ def escutar_continuo():
             time.sleep(1)
 
 if __name__ == "__main__":
+    pygame.mixer.init(frequency=24000, size=-16, channels=1, buffer=512)
     escutar_continuo()
+    pygame.mixer.quit()
